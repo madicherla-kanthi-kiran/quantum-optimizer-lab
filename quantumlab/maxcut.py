@@ -11,6 +11,7 @@ under this package's single-count off-diagonal convention.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from .qubo import QuboProblem
@@ -26,7 +27,9 @@ class MaxCutProblem:
         if self.n < 1:
             raise ValueError("graph must have at least one vertex")
         seen = set()
-        for i, j, _w in self.edges:
+        for i, j, w in self.edges:
+            if not math.isfinite(w):
+                raise ValueError("edge weights must be finite")
             if not (0 <= i < self.n and 0 <= j < self.n):
                 raise ValueError("edge endpoint out of range")
             if i >= j:

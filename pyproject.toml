@@ -16,3 +16,6 @@ quantumlab = "quantumlab.cli:main"
 
 [tool.setuptools]
 packages = ["quantumlab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

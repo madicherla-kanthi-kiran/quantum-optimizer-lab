@@ -15,6 +15,7 @@ twice; use :func:`from_quadratic_form` to convert such a matrix.
 from __future__ import annotations
 
 import itertools
+import math
 from dataclasses import dataclass
 
 
@@ -31,6 +32,11 @@ class QuboProblem:
         for row in self.matrix:
             if len(row) != n:
                 raise ValueError("QUBO matrix must be square")
+            for value in row:
+                # NaN would slip past the symmetry check below (every
+                # comparison with NaN is False) and poison every energy.
+                if not math.isfinite(value):
+                    raise ValueError("QUBO matrix entries must be finite")
         for i in range(n):
             for j in range(i + 1, n):
                 if abs(self.matrix[i][j] - self.matrix[j][i]) > 1e-9:

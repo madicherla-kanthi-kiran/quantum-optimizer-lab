@@ -11,6 +11,16 @@ quantum hardware, and nothing here is faster than a compiled solver —
 the point is code you can read end to end and verify against exact
 answers on small instances.
 
+## Problem
+
+Optimisation and quantum-computing code is easy to write plausibly
+and hard to trust: sign conventions differ between QUBO formulations,
+MaxCut mappings hide factor-of-two errors, and Grover iteration
+counts are often quoted from an approximation that overshoots. This
+lab keeps every piece small enough to check against an exact answer —
+brute force, a closed-form probability, or a known ground energy —
+and the tests do exactly that.
+
 ## Quickstart
 
 ```bash
@@ -18,7 +28,7 @@ python -m quantumlab qubo examples/qubo.json --seed 7
 python -m quantumlab maxcut examples/maxcut.json --seed 7
 python -m quantumlab grover --qubits 4 --marked 5
 python -m quantumlab vqe --term=1:Z --term=0.5:X
-python -m pytest tests -q        # 29 tests
+python -m pytest tests -q        # 35 tests
 python scripts/benchmark.py
 ```
 
@@ -71,20 +81,25 @@ a halving window — reproducible and inspectable, but slow and prone to
 local minima. It recovers the exact ground energy for `H = Z + 0.5X`
 (−√1.25) and small Ising terms in the tests.
 
-## Measured benchmarks
+## Benchmarks (measured)
 
-One run of `scripts/benchmark.py` on the development machine
-(Python 3.12, single core). Your numbers will differ; rerun the script.
+One run of `scripts/benchmark.py` on the development machine,
+21 December 2026 (Python 3.12, single core). Your numbers will differ; rerun
+the script.
 
 ```
 anneal n=18: energy -26.2303, exact -26.2303, gap 0.0000
-anneal n=120, 300 sweeps x 4 restarts: 2.872s -> -430.0024
-  50,147 proposals/s
-brute force n=20: 8.997s -> -47.2197
-maxcut n=60, 144 edges, annealed: 0.957s -> cut 146.1809
+anneal n=120, 300 sweeps x 4 restarts: 3.040s -> -430.0024
+  47,366 proposals/s
+brute force n=20: 9.615s -> -47.2197
+maxcut n=60, 144 edges, annealed: 1.037s -> cut 146.1809
 grover 12 qubits, 1 marked: 0.023s -> success 0.9999
-vqe 3 qubits, ZZ+ZI+IZ terms: 0.015s -> -2.0
+vqe 3 qubits, ZZ+ZI+IZ terms: 0.014s -> -2.0
 ```
+
+Tests: 35 passed, including non-finite input rejection, the
+asymmetric quadratic-form conversion, and norm preservation through
+gate sequences.
 
 The annealer matched the exact optimum on the n=18 instance and on the
 five seeded n=12 instances in the test suite. That is evidence it works
@@ -142,6 +157,13 @@ represent every ground state. Details in `docs/FAILURE_MODES.md`.
 - The VQE ansatz (one Ry layer + CNOT chain) is shallow by design and
   will not reach the ground state of Hamiltonians that need deeper
   entanglement or different rotation axes.
+
+## Configuration
+
+No environment variables are read and there is no `.env` file to
+create. Problem instances are JSON files or Python objects; solver
+parameters are function arguments or CLI flags, and every randomised
+path takes an explicit seed.
 
 ## License
 

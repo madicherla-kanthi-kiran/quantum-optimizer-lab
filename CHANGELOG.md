@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Edge-case tests: non-finite QUBO/MaxCut inputs, asymmetric
+  quadratic-form conversion, single-variable brute force, Grover
+  with every state marked, and statevector norm preservation.
+- Pytest configuration in `pyproject.toml`.
+
+### Changed
+
+- CI hardened: least-privilege permissions, per-ref concurrency
+  cancellation, job timeout, a Python 3.10/3.12 matrix and a CLI
+  smoke test.
+
+### Fixed
+
+- QUBO matrices and MaxCut edge weights containing NaN or infinity
+  are now rejected. NaN previously slipped past the symmetry check
+  (every comparison with NaN is False) and poisoned every energy
+  computed from the instance.
+
 ## 0.1.0
 
 - QUBO representation with single-count off-diagonal convention,
