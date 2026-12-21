@@ -1,5 +1,7 @@
 # Quantum Optimizer Lab
 
+[![CI](https://github.com/madicherla-kanthi-kiran/quantum-optimizer-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/madicherla-kanthi-kiran/quantum-optimizer-lab/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Small, exact, dependency-free implementations of the pieces that sit
 between classical optimisation and quantum computing: QUBO solving by
 simulated annealing (checked against brute force), the MaxCut-to-QUBO
@@ -108,6 +110,15 @@ large ones.
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    Input[JSON / Python API] --> QUBO[qubo.py] --> Anneal[Simulated annealing]
+    Input --> MaxCut[maxcut.py] -->|to_qubo| QUBO
+    Input --> SV[statevector.py] --> Grover[Grover search]
+    SV --> VQE[Toy VQE sweep]
+    Anneal -.->|checked against| Brute[Brute force, small n]
+```
+
 ```
 JSON / Python API
       │
@@ -168,3 +179,13 @@ path takes an explicit seed.
 ## License
 
 MIT — see `LICENSE`.
+
+## Repository layout
+
+```text
+quantumlab/   qubo, anneal, maxcut, statevector, grover, vqe, cli
+tests/        pytest suites incl. validation edge cases
+examples/     sample QUBO and MaxCut inputs (JSON)
+scripts/      benchmark runner
+docs/         architecture, failure modes, ADRs
+```
