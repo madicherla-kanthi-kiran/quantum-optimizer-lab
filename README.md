@@ -5,8 +5,9 @@
 Small, exact, dependency-free implementations of the pieces that sit
 between classical optimisation and quantum computing: QUBO solving by
 simulated annealing (checked against brute force), the MaxCut-to-QUBO
-mapping, Grover search on a statevector simulator, and a toy
-variational quantum eigensolver (VQE) parameter sweep.
+mapping, Grover search on a statevector simulator, a toy
+variational quantum eigensolver (VQE) parameter sweep, and QAOA
+over QUBO instances with exact expected energies.
 
 Everything is plain Python 3.10+ standard library. Nothing here runs on
 quantum hardware, and nothing here is faster than a compiled solver —
@@ -30,7 +31,8 @@ python -m quantumlab qubo examples/qubo.json --seed 7
 python -m quantumlab maxcut examples/maxcut.json --seed 7
 python -m quantumlab grover --qubits 4 --marked 5
 python -m quantumlab vqe --term=1:Z --term=0.5:X
-python -m pytest tests -q        # 35 tests
+python -m quantumlab qaoa examples/qubo.json --layers 2
+python -m pytest tests -q        # 44 tests
 python scripts/benchmark.py
 ```
 
@@ -48,7 +50,8 @@ has to be taken on faith.
 | `quantumlab/statevector.py` | Exact statevector simulator (≤ 20 qubits), Pauli expectations |
 | `quantumlab/grover.py` | Grover search with the exact optimal iteration count |
 | `quantumlab/vqe.py` | Ry + CNOT-chain ansatz, Pauli-sum Hamiltonian, coordinate grid sweep |
-| `quantumlab/cli.py` | `qubo` / `maxcut` / `grover` / `vqe` subcommands, JSON in and out |
+| `quantumlab/qaoa.py` | QAOA cost/mixer layers on a QUBO, exact expectation, angle sweep (n ≤ 16) |
+| `quantumlab/cli.py` | `qubo` / `maxcut` / `grover` / `vqe` / `qaoa` subcommands, JSON in and out |
 
 ### QUBO convention
 
@@ -83,6 +86,19 @@ a halving window — reproducible and inspectable, but slow and prone to
 local minima. It recovers the exact ground energy for `H = Z + 0.5X`
 (−√1.25) and small Ising terms in the tests.
 
+### QAOA
+
+QAOA is where the two halves meet: the cost unitary phase-rotates each
+basis state by its QUBO energy (`exp(-i·gamma·E(x))`), the mixer
+applies `exp(-i·beta·X)` to every qubit, and the angles are tuned by
+the same deterministic coordinate sweep as the VQE. The expected
+energy is exact — a probability-weighted sum over all assignments —
+so the CLI can report its gap to the brute-force optimum, and a test
+checks that on a triangle MaxCut the optimised distribution puts
+>99% probability on optimal assignments. Simulation cost is
+exponential, so QAOA refuses n > 16; expected energy near the optimum
+also does not guarantee the single most likely assignment is optimal.
+
 ## Benchmarks (measured)
 
 One run of `scripts/benchmark.py` on the development machine,
@@ -97,9 +113,11 @@ brute force n=20: 9.615s -> -47.2197
 maxcut n=60, 144 edges, annealed: 1.037s -> cut 146.1809
 grover 12 qubits, 1 marked: 0.023s -> success 0.9999
 vqe 3 qubits, ZZ+ZI+IZ terms: 0.014s -> -2.0
+qaoa maxcut n=8, p=2: 0.538s -> expected energy -5.9597 (601 evaluations)
 ```
 
-Tests: 35 passed, including non-finite input rejection, the
+Tests: 44 passed, including QAOA analytic-angle and optimal-
+probability checks, non-finite input rejection, the
 asymmetric quadratic-form conversion, and norm preservation through
 gate sequences.
 
@@ -116,6 +134,9 @@ flowchart LR
     Input --> MaxCut[maxcut.py] -->|to_qubo| QUBO
     Input --> SV[statevector.py] --> Grover[Grover search]
     SV --> VQE[Toy VQE sweep]
+    Input --> QAOA[qaoa.py]
+    QUBO --> QAOA
+    SV --> QAOA
     Anneal -.->|checked against| Brute[Brute force, small n]
 ```
 
@@ -124,15 +145,18 @@ JSON / Python API
       │
       ├── qubo.py ── anneal.py        (classical optimisation)
       ├── maxcut.py ──► to_qubo() ──► same solvers
-      └── statevector.py ── grover.py
-                         └─ vqe.py    (exact simulation)
+      ├── statevector.py ── grover.py
+      │                  └─ vqe.py    (exact simulation)
+      └── qaoa.py: qubo.py energies + statevector.py (the bridge)
 ```
 
-The two halves share nothing except the CLI. That is deliberate: the
-QUBO/annealing side is a classical heuristic for problems that quantum
-annealers also target, and the statevector side simulates gate-model
-algorithms exactly. Conflating them would hide which claims are
-classical and which are quantum. See `docs/ARCHITECTURE.md`.
+Apart from QAOA — which is defined by a classical cost function and a
+quantum state, so it necessarily uses both — the halves share nothing
+except the CLI. That separation is deliberate: the QUBO/annealing side
+is a classical heuristic for problems that quantum annealers also
+target, and the statevector side simulates gate-model algorithms
+exactly. Conflating them would hide which claims are classical and
+which are quantum. See `docs/ARCHITECTURE.md`.
 
 ## Trade-offs
 
@@ -162,7 +186,7 @@ represent every ground state. Details in `docs/FAILURE_MODES.md`.
 - Simulated annealing here is a baseline heuristic, not competitive
   with tuned solvers (parallel tempering, tabu search, branch and
   bound) on hard instances.
-- Grover and VQE are classical simulations. They demonstrate the
+- Grover, VQE and QAOA are classical simulations. They demonstrate the
   mathematics; they do not demonstrate quantum speedup, and the
   simulation cost grows exponentially in qubit count.
 - The VQE ansatz (one Ry layer + CNOT chain) is shallow by design and
@@ -183,7 +207,7 @@ MIT — see `LICENSE`.
 ## Repository layout
 
 ```text
-quantumlab/   qubo, anneal, maxcut, statevector, grover, vqe, cli
+quantumlab/   qubo, anneal, maxcut, statevector, grover, vqe, qaoa, cli
 tests/        pytest suites incl. validation edge cases
 examples/     sample QUBO and MaxCut inputs (JSON)
 scripts/      benchmark runner

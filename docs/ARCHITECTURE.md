@@ -1,10 +1,11 @@
 # Architecture
 
-## Two halves, one CLI
+## Two halves, one bridge, one CLI
 
 The package is split into a classical optimisation half and an exact
-quantum-simulation half. They share no code paths; the CLI is the only
-place they meet.
+quantum-simulation half. QAOA (`qaoa.py`) is the one deliberate bridge:
+its cost unitary is defined by QUBO energies and its state lives on
+the statevector simulator. Everything else meets only at the CLI.
 
 **Classical half** (`qubo.py`, `anneal.py`, `maxcut.py`)
 
@@ -36,6 +37,18 @@ place they meet.
 - `vqe.sweep()` builds the ansatz state per evaluation and sums Pauli
   expectations. Coordinate grid search with a halving window; the
   energy history is returned so convergence (or stalling) is visible.
+
+**Bridge** (`qaoa.py`)
+
+- All `2^n` assignment energies are computed once per optimisation and
+  reused by every angle evaluation; the cost unitary is a diagonal
+  phase over those energies and the mixer is `exp(-i·beta·X)` per qubit.
+- Expected energy is the exact probability-weighted sum, never sampled.
+  The optimiser is the same halving-window coordinate sweep as VQE, and
+  the result carries the full output distribution plus history so
+  concentration on optimal assignments can be checked directly.
+- Capped at n ≤ 16: each evaluation is O(p · n · 2^n) and the sweep
+  needs hundreds of evaluations.
 
 ## Why no dependencies
 

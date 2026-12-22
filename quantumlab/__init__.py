@@ -3,6 +3,7 @@
 from .anneal import AnnealResult, simulated_annealing
 from .grover import GroverResult, grover, optimal_iterations
 from .maxcut import MaxCutProblem, cut_value, to_qubo
+from .qaoa import QaoaResult, optimize_qaoa, qaoa_expected_energy, qaoa_state
 from .qubo import (
     QuboProblem,
     Solution,
@@ -21,6 +22,7 @@ __all__ = [
     "GroverResult",
     "MaxCutProblem",
     "PauliTerm",
+    "QaoaResult",
     "QuboProblem",
     "Solution",
     "Statevector",
@@ -33,6 +35,9 @@ __all__ = [
     "from_quadratic_form",
     "grover",
     "optimal_iterations",
+    "optimize_qaoa",
+    "qaoa_expected_energy",
+    "qaoa_state",
     "simulated_annealing",
     "sweep",
     "to_qubo",

@@ -15,6 +15,7 @@ from quantumlab import (  # noqa: E402
     QuboProblem,
     brute_force,
     grover,
+    optimize_qaoa,
     simulated_annealing,
     sweep,
     to_qubo,
@@ -82,6 +83,17 @@ def main():
     timed(
         "grover 12 qubits, 1 marked",
         lambda: round(grover(12, [1234]).success_probability, 4),
+    )
+
+    # QAOA exact simulation: 601 expectation evaluations at n=8, p=2.
+    ring = MaxCutProblem.from_edges(
+        8,
+        [(i, i + 1, 1.0) for i in range(7)]
+        + [(0, 7, 1.0), (0, 4, 0.5), (2, 6, 0.5)],
+    )
+    timed(
+        "qaoa maxcut n=8, p=2",
+        lambda: round(optimize_qaoa(to_qubo(ring), layers=2).expected_energy, 4),
     )
 
     # VQE sweep evaluations.

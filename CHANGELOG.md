@@ -4,6 +4,11 @@
 
 ### Added
 
+- QAOA (`quantumlab/qaoa.py`): cost/mixer layers over a QUBO with exact
+  expected energy, deterministic angle sweep, full output distribution,
+  n ≤ 16 guard, `qaoa` CLI subcommand with exact-gap reporting, and
+  9 tests (44 total).
+
 - Edge-case tests: non-finite QUBO/MaxCut inputs, asymmetric
   quadratic-form conversion, single-variable brute force, Grover
   with every state marked, and statevector norm preservation.

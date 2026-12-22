@@ -53,6 +53,24 @@ explicit larger count will demonstrate the overshoot.
   shots, adding sampling noise this lab does not model. Do not read
   hardware readiness into clean convergence here.
 
+## QAOA simulation and angle-search limits
+
+- Exact expectation enumerates all 2^n assignments, so QAOA refuses
+  n > 16 even though the statevector alone allows 20 qubits. On
+  hardware the expectation would be estimated from measurement shots;
+  the clean convergence here includes no sampling noise.
+- Angle optimisation is a local coordinate sweep. Deeper circuits
+  (larger p) have more parameters and more local minima; a worse
+  expected energy at p=3 than p=1 usually means the sweep stalled,
+  not that the deeper ansatz is weaker in principle.
+- Expected energy is an average over the output distribution. It can
+  sit close to the optimum while the single most likely assignment is
+  suboptimal, and vice versa. Check `most_likely_energy` and, for
+  small n, the exact gap the CLI reports.
+- Angle scale follows coefficient scale: energies around 100 make
+  gamma wrap many times over the sweep window. Rescale the instance
+  if the sweep behaves erratically.
+
 ## Numerical notes
 
 - Incremental energy tracking in the annealer accumulates floating
